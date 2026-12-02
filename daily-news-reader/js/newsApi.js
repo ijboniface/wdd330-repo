@@ -1,14 +1,15 @@
 ﻿/**
- * Real-Time News Data: topic headlines, top headlines and keyword search.
+ * News requests through the Daily News Reader backend.
  */
 
-import { DEFAULTS, NEWS_API } from './config.js';
+import { DEFAULTS } from './config.js';
 import { buildUrl, fetchJson } from './request.js';
 import { normalizeNewsData } from './normalize.js';
 
-async function requestArticles(path, params, signal) {
-  const url = buildUrl(NEWS_API.baseUrl, path, params);
-  const payload = await fetchJson(url, NEWS_API.host, signal);
+async function requestArticles(endpoint, params, signal) {
+  const url = buildUrl(`/api/news/${endpoint}`, params);
+  const payload = await fetchJson(url, signal);
+
   return normalizeNewsData(payload);
 }
 
@@ -18,11 +19,7 @@ export function fetchTopHeadlines({
   limit = DEFAULTS.pageSize,
   signal,
 } = {}) {
-  return requestArticles(
-    NEWS_API.endpoints.topHeadlines,
-    { country, lang, limit },
-    signal,
-  );
+  return requestArticles('top-headlines', { country, lang, limit }, signal);
 }
 
 export function fetchTopicHeadlines({
@@ -32,11 +29,7 @@ export function fetchTopicHeadlines({
   limit = DEFAULTS.pageSize,
   signal,
 }) {
-  return requestArticles(
-    NEWS_API.endpoints.topicHeadlines,
-    { topic, country, lang, limit },
-    signal,
-  );
+  return requestArticles('topic-headlines', { topic, country, lang, limit }, signal);
 }
 
 export function searchArticles({
@@ -46,9 +39,5 @@ export function searchArticles({
   limit = DEFAULTS.pageSize,
   signal,
 }) {
-  return requestArticles(
-    NEWS_API.endpoints.search,
-    { query, country, lang, limit },
-    signal,
-  );
+  return requestArticles('search', { query, country, lang, limit }, signal);
 }
