@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily News Reader</title>
+  <meta name="description" content="Browse the day's headlines by topic in one light, easy-to-scan page.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="animations.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to stories</a>
+
+  <header class="site-header">
+    <div class="container">
+      <h1 class="brand"><a href="./">Daily News Reader</a></h1>
+    </div>
+  </header>
+
+  <div class="topic-bar">
+    <div class="container">
+      <nav aria-label="News topics">
+        <ul class="topic-nav" id="topic-nav"></ul>
+      </nav>
+    </div>
+  </div>
+
+  <main id="content" class="container">
+    <h2 class="section-title" id="section-title">Top Stories</h2>
+    <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+    <div class="card-grid" id="article-list" aria-busy="true"></div>
+  </main>
+</body>
+</html>
