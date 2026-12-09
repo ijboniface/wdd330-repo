@@ -84,7 +84,7 @@
 
     <section id="home-view" aria-label="Headlines">
       <section class="top-stories" id="top-stories" aria-labelledby="top-stories-title">
-        <h2 class="top-stories__title" id="top-stories-title">Today’s Headlines</h2>
+        <h2 class="top-stories__title" id="top-stories-title">Today's Headlines</h2>
         <ul class="top-stories__list" id="top-stories-list"></ul>
       </section>
 
@@ -101,6 +101,76 @@
       <div id="saved-content"></div>
     </section>
   </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+
+        <section class="site-footer__section" aria-labelledby="footer-brand">
+          <h2 id="footer-brand">Daily News Reader</h2>
+          <p>
+            Your daily destination for discovering the latest headlines,
+            exploring different topics and keeping up with the stories
+            that matter.
+          </p>
+        </section>
+
+        <section class="site-footer__section" aria-labelledby="footer-about">
+          <h2 id="footer-about">About</h2>
+          <p>
+            Browse news by topic, search for specific stories and save
+            interesting articles to read later. Personalise your reading
+            experience with your preferred country and language.
+          </p>
+        </section>
+
+        <section class="site-footer__section" aria-labelledby="footer-sources">
+          <h2 id="footer-sources">News Sources</h2>
+          <p>
+            News content is retrieved through the following news services:
+          </p>
+          <ul class="site-footer__links">
+            <li>
+              <a href="https://currentsapi.services/"
+                 target="_blank"
+                 rel="noopener noreferrer">Currents API</a>
+            </li>
+            <li>
+              <a href="https://gnews.io/"
+                 target="_blank"
+                 rel="noopener noreferrer">GNews API</a>
+            </li>
+          </ul>
+          <p class="site-footer__note">
+            Original articles remain the property of their respective publishers.
+          </p>
+        </section>
+
+        <section class="site-footer__section" aria-labelledby="footer-privacy">
+          <h2 id="footer-privacy">Privacy Policy</h2>
+          <p>
+            Daily News Reader does not require user accounts. Saved articles,
+            country preferences, language preferences and the last selected
+            topic are stored locally in your browser using localStorage.
+          </p>
+          <p>
+            Temporary API response data is cached in sessionStorage to improve
+            the browsing experience. This temporary cache is cleared when the
+            browser session ends.
+          </p>
+          <p>
+            Your saved articles and preferences remain in your browser rather
+            than being stored in a Daily News Reader user account.
+          </p>
+        </section>
+
+      </div>
+
+      <div class="site-footer__bottom">
+        <p>&copy; 2026 Daily News Reader. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
 </body>
 
 </html>
