@@ -1,9 +1,9 @@
-[
-  { "id": "top-stories", "label": "Top Stories", "newsDataTopic": "NATION" },
-  { "id": "sports", "label": "Sports", "newsDataTopic": "SPORTS" },
-  { "id": "technology", "label": "Technology", "newsDataTopic": "TECHNOLOGY" },
-  { "id": "entertainment", "label": "Entertainment", "newsDataTopic": "ENTERTAINMENT" },
-  { "id": "world", "label": "World", "newsDataTopic": "WORLD" },
-  { "id": "business", "label": "Business", "newsDataTopic": "BUSINESS" },
-  { "id": "health", "label": "Health", "newsDataTopic": "HEALTH" }
+﻿[
+  { "id": "top-stories", "label": "Top Stories", "newsDataTopic": "" },
+  { "id": "sports", "label": "Sports", "newsDataTopic": "sports" },
+  { "id": "technology", "label": "Technology", "newsDataTopic": "technology" },
+  { "id": "entertainment", "label": "Entertainment", "newsDataTopic": "entertainment" },
+  { "id": "world", "label": "World", "newsDataTopic": "world" },
+  { "id": "business", "label": "Business", "newsDataTopic": "business" },
+  { "id": "health", "label": "Health", "newsDataTopic": "health" }
 ]

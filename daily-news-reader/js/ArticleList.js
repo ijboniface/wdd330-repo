@@ -1,34 +1,54 @@
 /**
- * Renders a group of cards and the loading, empty and error states.
+ * Renders a group of cards in pages, plus the loading, empty and error
+ * states. All stories arrive in one request; the Load more button reveals
+ * the next page without another request.
  */
 
 import { ArticleCard } from './ArticleCard.js';
 import { createElement } from './utils.js';
 
 export class ArticleList {
-  constructor({ container, statusElement }) {
+  constructor({
+    container,
+    statusElement,
+    loadMoreWrap,
+    loadMoreButton,
+    pageSize,
+    isSaved,
+    onToggleSave,
+  }) {
     this.container = container;
     this.statusElement = statusElement;
+    this.loadMoreWrap = loadMoreWrap;
+    this.pageSize = pageSize;
+    this.isSaved = isSaved;
+    this.onToggleSave = onToggleSave;
+    this.articles = [];
+    this.shown = 0;
+
+    loadMoreButton.addEventListener('click', () => this.#renderNextPage({ moveFocus: true }));
   }
 
-  showLoading(count) {
-    const placeholders = Array.from({ length: count }, () => this.#buildPlaceholder());
+  showLoading() {
+    const placeholders = Array.from({ length: this.pageSize }, () => this.#buildPlaceholder());
 
+    this.loadMoreWrap.hidden = true;
     this.container.setAttribute('aria-busy', 'true');
     this.container.replaceChildren(...placeholders);
     this.#announce('Loading stories.');
   }
 
-  showArticles(articles) {
+  showArticles(articles, emptyMessage = 'No stories were found for this topic.') {
     if (articles.length === 0) {
-      this.showEmpty('No stories were found for this topic.');
+      this.showEmpty(emptyMessage);
       return;
     }
 
-    const cards = articles.map((article) => new ArticleCard(article).render());
-
+    this.articles = articles;
+    this.shown = 0;
     this.container.setAttribute('aria-busy', 'false');
-    this.container.replaceChildren(...cards);
+    this.container.replaceChildren();
+    this.#renderNextPage({ moveFocus: false });
     this.#announce(`${articles.length} stories loaded.`);
   }
 
@@ -38,6 +58,34 @@ export class ArticleList {
 
   showError(message, onRetry) {
     this.#showMessage('Something went wrong', message, onRetry);
+  }
+
+  /** Brings every Save button in line with the saved list. */
+  refreshSaveButtons() {
+    this.container.querySelectorAll('.card__save').forEach((button) => {
+      ArticleCard.setSaved(button, this.isSaved(button.getAttribute('data-article-id')));
+    });
+  }
+
+  #renderNextPage({ moveFocus }) {
+    const batch = this.articles.slice(this.shown, this.shown + this.pageSize);
+    const cards = batch.map((article) => {
+      const card = new ArticleCard(article, {
+        saved: this.isSaved(article.id),
+        onToggleSave: this.onToggleSave,
+      }).render();
+      card.classList.add('card--enter');
+      return card;
+    });
+
+    this.container.append(...cards);
+    this.shown += batch.length;
+    this.loadMoreWrap.hidden = this.shown >= this.articles.length;
+
+    if (moveFocus) {
+      cards[0]?.querySelector('.card__title a')?.focus();
+      this.#announce(`${batch.length} more stories added.`);
+    }
   }
 
   #showMessage(heading, message, onRetry) {
@@ -58,6 +106,7 @@ export class ArticleList {
       box.append(button);
     }
 
+    this.loadMoreWrap.hidden = true;
     this.container.setAttribute('aria-busy', 'false');
     this.container.replaceChildren(box);
     this.#announce(message);
@@ -65,7 +114,7 @@ export class ArticleList {
 
   #buildPlaceholder() {
     const card = createElement('article', {
-      className: 'card card--skeleton',
+      className: 'card',
       attrs: { 'aria-hidden': 'true' },
     });
     const body = createElement('div', { className: 'card__body' });

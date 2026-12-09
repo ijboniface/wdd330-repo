@@ -1,103 +1,69 @@
 /**
- * Builds the markup for one article card.
+ * Builds the markup for one article card, including the Save button.
  */
 
-import { createElement, formatRelativeDate, toSafeUrl, trimText } from './utils.js';
+import { createArticleLink, createMedia, createMeta } from './elements.js';
+import { createElement, trimText } from './utils.js';
 
 const SNIPPET_LENGTH = 160;
 
 export class ArticleCard {
-  constructor(article) {
+  /**
+   * @param {object} article  Common article object from normalize.js.
+   * @param {object} options
+   * @param {boolean} options.saved  Whether the article is already saved.
+   * @param {(article: object) => boolean} options.onToggleSave  Saves or
+   *   removes the article and returns the new saved state.
+   */
+  constructor(article, { saved = false, onToggleSave } = {}) {
     this.article = article;
+    this.saved = saved;
+    this.onToggleSave = onToggleSave;
+  }
+
+  /** Updates the label and style of a Save button. */
+  static setSaved(button, saved) {
+    button.querySelector('.card__save-label').textContent = saved ? 'Saved' : 'Save';
+    button.classList.toggle('card__save--saved', saved);
   }
 
   render() {
+    const { title, link, snippet, source, publishedAt, image } = this.article;
     const card = createElement('article', { className: 'card' });
     const body = createElement('div', { className: 'card__body' });
+    const heading = createElement('h3', { className: 'card__title' });
 
-    body.append(this.#buildTitle(), this.#buildMeta());
+    heading.append(createArticleLink({ title, link }));
+    body.append(heading, createMeta({ source, publishedAt }));
 
-    const snippet = trimText(this.article.snippet, SNIPPET_LENGTH);
-    if (snippet) {
-      body.append(createElement('p', { className: 'card__snippet', text: snippet }));
+    const summary = trimText(snippet, SNIPPET_LENGTH);
+    if (summary) {
+      body.append(createElement('p', { className: 'card__snippet', text: summary }));
     }
 
-    card.append(this.#buildMedia(), body);
+    body.append(this.#buildFooter());
+    card.append(createMedia({ image, source, className: 'card__media' }), body);
     return card;
   }
 
-  #buildMedia() {
-    const { image, source } = this.article;
-    const media = createElement('div', { className: 'card__media' });
-    const src = toSafeUrl(image);
-
-    if (!src) {
-      this.#showPlaceholder(media, source);
-      return media;
-    }
-
-    const picture = createElement('img', {
-      className: 'card__image',
-      attrs: {
-        src,
-        alt: '',
-        loading: 'lazy',
-        decoding: 'async',
-        referrerpolicy: 'no-referrer',
-      },
+  #buildFooter() {
+    const footer = createElement('div', { className: 'card__footer' });
+    const button = createElement('button', {
+      className: 'card__save',
+      attrs: { type: 'button', 'data-article-id': this.article.id },
     });
 
-    picture.addEventListener('error', () => {
-      picture.remove();
-      this.#showPlaceholder(media, source);
-    }, { once: true });
+    button.append(
+      createElement('span', { className: 'card__save-label' }),
+      createElement('span', { className: 'visually-hidden', text: `: ${this.article.title}` }),
+    );
+    ArticleCard.setSaved(button, this.saved);
 
-    media.append(picture);
-    return media;
-  }
-
-  #showPlaceholder(media, source) {
-    media.classList.add('card__media--empty');
-    media.append(createElement('span', {
-      className: 'card__initial',
-      text: source.charAt(0).toUpperCase(),
-      attrs: { 'aria-hidden': 'true' },
-    }));
-  }
-
-  #buildTitle() {
-    const { title, link } = this.article;
-    const heading = createElement('h3', { className: 'card__title' });
-    const anchor = createElement('a', {
-      text: title,
-      attrs: {
-        href: toSafeUrl(link) || '#',
-        target: '_blank',
-        rel: 'noopener noreferrer',
-      },
+    button.addEventListener('click', () => {
+      ArticleCard.setSaved(button, this.onToggleSave(this.article));
     });
 
-    anchor.append(createElement('span', {
-      className: 'visually-hidden',
-      text: ' (opens in a new tab)',
-    }));
-    heading.append(anchor);
-    return heading;
-  }
-
-  #buildMeta() {
-    const { source, publishedAt } = this.article;
-    const meta = createElement('p', { className: 'card__meta' });
-
-    meta.append(createElement('span', { className: 'card__source', text: source }));
-
-    const relative = formatRelativeDate(publishedAt);
-    if (relative) {
-      meta.append(createElement('time', {
-        text: relative,
-        attrs: { datetime: publishedAt },
-      }));
-    }
-    return meta;
+    footer.append(button);
+    return footer;
   }
 }

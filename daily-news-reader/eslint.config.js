@@ -2,6 +2,13 @@
 import globals from 'globals';
 
 export default [
+  {
+    ignores: [
+      '**/mobile-audit-backup/**',
+      '**/*.bak',
+      '**/*.backup',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['js/**/*.js'],
@@ -13,7 +20,7 @@ export default [
     rules: {
       curly: ['error', 'all'],
       eqeqeq: ['error', 'always'],
-      'no-console': 'warn',
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-var': 'error',
       'prefer-const': 'error',
     },

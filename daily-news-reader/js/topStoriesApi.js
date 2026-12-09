@@ -1,21 +1,37 @@
-/**
- * Google News API: top headlines for the Top Stories strip.
+﻿/**
+ * GNews: fetches Top Stories for the Today's Headlines strip.
+ * Requests are routed through the Express backend.
  */
 
-import { DEFAULTS, TOP_STORIES_API } from './config.js';
+import { DEFAULTS } from './config.js';
 import { buildUrl, fetchJson } from './request.js';
 import { normalizeTopStories } from './normalize.js';
+import { getCached, setCached } from './storage.js';
 
 export async function fetchTopStories({
   country = DEFAULTS.country,
   lang = DEFAULTS.lang,
   signal,
 } = {}) {
-  const url = buildUrl(
-    TOP_STORIES_API.baseUrl,
-    TOP_STORIES_API.endpoints.topHeadlines,
-    { country, language: lang },
-  );
-  const payload = await fetchJson(url, TOP_STORIES_API.host, signal);
-  return normalizeTopStories(payload);
+  const cacheKey = `gnews-top:${country}:${lang}`;
+  const cached = getCached(cacheKey);
+
+  if (cached) {
+    return cached;
+  }
+
+  const url = buildUrl('/api/news/top-stories', {
+    country,
+    lang,
+    limit: DEFAULTS.topStoriesCount,
+  });
+
+  const payload = await fetchJson(url, signal);
+  const stories = normalizeTopStories(payload);
+
+  if (stories.length > 0) {
+    setCached(cacheKey, stories);
+  }
+
+  return stories;
 }
