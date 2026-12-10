@@ -1,4 +1,4 @@
-﻿/**
+/**
  * GNews: fetches Top Stories for the Today's Headlines strip.
  * Requests are routed through the Express backend.
  */
@@ -13,7 +13,7 @@ export async function fetchTopStories({
   lang = DEFAULTS.lang,
   signal,
 } = {}) {
-  const cacheKey = `gnews-top:${country}:${lang}`;
+  const cacheKey = `currents-top-v2:${country}:${lang}`;
   const cached = getCached(cacheKey);
 
   if (cached) {

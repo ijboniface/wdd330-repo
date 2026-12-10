@@ -1,4 +1,4 @@
-﻿const UNKNOWN_SOURCE = 'Unknown source';
+const UNKNOWN_SOURCE = 'Unknown source';
 
 function createArticle({
   title,
@@ -190,6 +190,21 @@ function areSimilarHeadlines(first, second) {
     : similarity >= 0.82;
 }
 
+function getNewestPublishedAt(first, second) {
+  const firstTime = Date.parse(first);
+  const secondTime = Date.parse(second);
+
+  if (!Number.isFinite(firstTime)) {
+    return Number.isFinite(secondTime) ? second : (first || second || '');
+  }
+
+  if (!Number.isFinite(secondTime)) {
+    return first;
+  }
+
+  return firstTime >= secondTime ? first : second;
+}
+
 function mergeArticleDetails(existing, duplicate) {
   return {
     ...existing,
@@ -198,7 +213,10 @@ function mergeArticleDetails(existing, duplicate) {
     source: existing.source === UNKNOWN_SOURCE
       ? duplicate.source
       : existing.source,
-    publishedAt: existing.publishedAt || duplicate.publishedAt,
+    publishedAt: getNewestPublishedAt(
+      existing.publishedAt,
+      duplicate.publishedAt,
+    ),
   };
 }
 
@@ -247,7 +265,19 @@ function normalizeItems(items, mapper) {
     uniqueArticles.push(article);
   }
 
-  return uniqueArticles;
+  return uniqueArticles.sort((first, second) => {
+    const firstTime = Date.parse(first.publishedAt);
+    const secondTime = Date.parse(second.publishedAt);
+
+    const firstValid = Number.isFinite(firstTime);
+    const secondValid = Number.isFinite(secondTime);
+
+    if (!firstValid && !secondValid) { return 0; }
+    if (!firstValid) { return 1; }
+    if (!secondValid) { return -1; }
+
+    return secondTime - firstTime;
+  });
 }
 
 export function normalizeNewsData(payload) {
