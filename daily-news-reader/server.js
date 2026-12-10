@@ -721,9 +721,9 @@ async function recoverMissingPublisherImages(primaryData) {
     : { ...primaryData, articles: updatedArticles };
 }
 
-async function fetchCurrentsWithImageRecovery(options) {
+async function fetchWithImageRecovery(fetcher, options) {
   const primaryData = await fetchLocalThenInternational(
-    fetchCurrents,
+    fetcher,
     options,
   );
 
@@ -737,6 +737,10 @@ async function fetchCurrentsWithImageRecovery(options) {
 
     return primaryData;
   }
+}
+
+async function fetchCurrentsWithImageRecovery(options) {
+  return fetchWithImageRecovery(fetchCurrents, options);
 }
 function mergeProviderResponses(localData, internationalData, limit) {
   const combined = [
@@ -990,6 +994,7 @@ async function fetchCurrents({
   country,
   lang,
   limit,
+  domainNot,
 }) {
   const apiKey = process.env.CURRENTS_API_KEY;
 
@@ -1012,6 +1017,10 @@ async function fetchCurrents({
     params.set('keywords', query);
   } else if (topic) {
     params.set('category', topic);
+  }
+
+  if (domainNot) {
+    params.set('domain_not', domainNot);
   }
 
   params.sort();
@@ -1091,6 +1100,145 @@ async function fetchGNews({
   );
 }
 
+
+// Select a publisher's domain from an article URL.
+function getPublisherDomain(article) {
+  const articleUrl = String(article?.url || article?.link || '').trim();
+
+  if (!articleUrl) return null;
+
+  try {
+    return new URL(articleUrl).hostname
+      .replace(/^www\./i, '')
+      .toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+// Prioritize different publishers while preserving article order.
+function selectDiverseArticles(data, limit) {
+  const articles = getArticleItems(data);
+  const selected = [];
+  const seenUrls = new Set();
+  const seenDomains = new Set();
+
+  function addArticle(article, prioritizeDomain) {
+    const articleUrl = String(article?.url || article?.link || '')
+      .trim()
+      .toLowerCase();
+
+    if (!articleUrl || seenUrls.has(articleUrl)) return;
+
+    const domain = getPublisherDomain(article);
+
+    if (prioritizeDomain && domain && seenDomains.has(domain)) {
+      return;
+    }
+
+    seenUrls.add(articleUrl);
+
+    if (domain) {
+      seenDomains.add(domain);
+    }
+
+    selected.push(article);
+  }
+
+  // First pass: prioritize one article per publisher.
+  articles.forEach((article) => addArticle(article, true));
+
+  // Second pass: fill remaining spaces with other unique articles.
+  if (selected.length < limit) {
+    articles.forEach((article) => {
+      if (selected.length < limit) {
+        addArticle(article, false);
+      }
+    });
+  }
+
+  if (Array.isArray(data?.news)) {
+    return { ...data, news: selected.slice(0, limit) };
+  }
+
+  return { ...data, articles: selected.slice(0, limit) };
+}
+
+// Fetch a larger pool and supplement it when one publisher dominates.
+async function fetchDiverseTopStories(options) {
+  const poolLimit = 20;
+
+  const initialData = await fetchLocalThenInternational(
+    fetchCurrents,
+    {
+      ...options,
+      limit: poolLimit,
+    },
+  );
+
+  let combinedData = initialData;
+  const articles = getArticleItems(initialData);
+
+  const publisherCounts = new Map();
+
+  articles.forEach((article) => {
+    const domain = getPublisherDomain(article);
+
+    if (domain) {
+      publisherCounts.set(
+        domain,
+        (publisherCounts.get(domain) || 0) + 1,
+      );
+    }
+  });
+
+  const dominantPublisher = [...publisherCounts.entries()]
+    .sort((a, b) => b[1] - a[1])[0];
+
+  if (
+    dominantPublisher &&
+    dominantPublisher[1] >= Math.max(4, Math.ceil(articles.length * 0.4))
+  ) {
+    try {
+      const supplementalData = await fetchCurrents({
+        ...options,
+        limit: poolLimit,
+        domainNot: dominantPublisher[0],
+      });
+
+      combinedData = mergeProviderResponses(
+        initialData,
+        supplementalData,
+        poolLimit * 2,
+      );
+
+      console.info(
+        `Publisher diversity: supplemented results excluding ${dominantPublisher[0]}.`,
+      );
+    } catch (error) {
+      console.warn(
+        'Supplemental publisher request failed:',
+        error.message,
+      );
+    }
+  }
+
+  const selectedData = selectDiverseArticles(
+    combinedData,
+    options.limit,
+  );
+
+  try {
+    return await recoverMissingPublisherImages(selectedData);
+  } catch (error) {
+    console.warn(
+      'Publisher image recovery could not be completed:',
+      error.message,
+    );
+
+    return selectedData;
+  }
+}
 async function tryProviders(res, primary, fallback, emptyResponse) {
   let primaryData = null;
   let primaryError = null;
@@ -1164,7 +1312,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Top Stories: GNews first, Currents as fallback.
+// Top Stories: Currents first, GNews as fallback.
 app.get('/api/news/top-stories', async (req, res) => {
   const country = String(req.query.country || 'ng').toLowerCase();
   const lang = String(req.query.lang || 'en').toLowerCase();
@@ -1175,14 +1323,14 @@ app.get('/api/news/top-stories', async (req, res) => {
 
     return await tryProviders(
       res,
-      () => fetchLocalThenInternational(fetchGNews, {
-        type: 'top-stories',
+      () => fetchDiverseTopStories({
+        type: 'top-headlines',
         country,
         lang,
         limit,
       }),
-      () => fetchLocalThenInternational(fetchCurrents, {
-        type: 'top-headlines',
+      () => fetchWithImageRecovery(fetchGNews, {
+        type: 'top-stories',
         country,
         lang,
         limit,
@@ -1245,7 +1393,7 @@ app.get('/api/news/:type', async (req, res) => {
         lang,
         limit,
       }),
-      () => fetchLocalThenInternational(fetchGNews, {
+      () => fetchWithImageRecovery(fetchGNews, {
         type: requestType,
         topic,
         query,
