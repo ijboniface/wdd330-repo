@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --color-primary: #2B2B2B;
   --color-accent: #1F4E79;
   --color-accent-dark: #163A5C;
@@ -314,6 +314,7 @@ main {
 /* Today's Headlines strip */
 
 .top-stories {
+  overflow-x: clip;
   margin-bottom: var(--space-4);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
@@ -335,6 +336,7 @@ main {
 }
 
 .top-story {
+  position: relative;
   display: flex;
   flex: 0 0 260px;
   flex-direction: column;
