@@ -25,7 +25,8 @@
 <body>
   <a class="skip-link" href="#content">Skip to stories</a>
 
-  <header class="site-header">
+  <header class="app-header">
+    <div class="site-header">
     <div class="container site-header__inner">
       <h1 class="brand"><a href="#/">Daily News Reader</a></h1>
       <a class="saved-link" id="saved-link" href="#/saved">
@@ -44,7 +45,7 @@
         <span aria-hidden="true">&#9776;</span>
       </button>
     </div>
-  </header>
+    </div>
 
   <div class="topic-bar">
     <div class="container">
@@ -75,6 +76,7 @@
       </nav>
     </div>
   </div>
+  </header>
 
   <main id="content" class="container">
     <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
@@ -84,7 +86,11 @@
 
     <section id="home-view" aria-label="Headlines">
       <section class="top-stories" id="top-stories" aria-labelledby="top-stories-title">
-        <h2 class="top-stories__title" id="top-stories-title">Today's Headlines</h2>
+        <div class="top-stories__intro">
+          <span class="top-stories__eyebrow">Latest News</span>
+<h2 class="top-stories__title" id="top-stories-title">Today's Headlines</h2>
+          <p class="top-stories__summary">The stories making the news right now.</p>
+        </div>
         <ul class="top-stories__list" id="top-stories-list"></ul>
       </section>
 

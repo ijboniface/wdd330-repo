@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --color-primary: #2B2B2B;
   --color-accent: #1F4E79;
   --color-accent-dark: #163A5C;
@@ -139,6 +139,14 @@ a {
 }
 
 /* Header */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: var(--color-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+}
 
 .site-header {
   padding-block: var(--space-1);
@@ -316,14 +324,39 @@ main {
 .top-stories {
   overflow-x: clip;
   margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
+.top-stories__intro {
+  margin-bottom: var(--space-3);
+}
+
+.top-stories__eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
 .top-stories__title {
-  margin-bottom: var(--space-2);
+  margin-bottom: 6px;
   color: var(--color-primary);
-  font-size: 1.125rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.top-stories__summary {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 .top-stories__list {
@@ -333,6 +366,8 @@ main {
   padding: 0 0 var(--space-1);
   list-style: none;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
 
 .top-story {
@@ -340,11 +375,18 @@ main {
   display: flex;
   flex: 0 0 260px;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  gap: var(--space-2);
+  min-height: 140px;
+  padding: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  scroll-snap-align: start;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
 }
 
 .top-story--note {
@@ -353,12 +395,56 @@ main {
 }
 
 .top-story__link {
-  font-weight: 600;
+  color: var(--color-text);
+  font-weight: 700;
+  line-height: 1.5;
   text-decoration: none;
 }
 
 .top-story__link:hover {
+  color: var(--color-primary);
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.top-story__link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.top-story .meta {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.top-story .meta__source {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.top-story .meta time {
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .top-story:not(.top-story--note):hover {
+    transform: translateY(-3px);
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-story {
+    transition: none;
+  }
+
+  .top-story:not(.top-story--note):hover {
+    transform: none;
+  }
 }
 
 /* Cards */
