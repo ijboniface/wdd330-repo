@@ -69,10 +69,11 @@ export class ArticleList {
 
   #renderNextPage({ moveFocus }) {
     const batch = this.articles.slice(this.shown, this.shown + this.pageSize);
-    const cards = batch.map((article) => {
+    const cards = batch.map((article, index) => {
       const card = new ArticleCard(article, {
         saved: this.isSaved(article.id),
         onToggleSave: this.onToggleSave,
+        prioritizeImage: this.shown + index === 0,
       }).render();
       card.classList.add('card--enter');
       return card;

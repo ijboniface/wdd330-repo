@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Builders for markup shared by the cards, the Top Stories strip
  * and the saved list.
  */
@@ -6,7 +6,13 @@
 import { createElement, formatRelativeDate, toSafeUrl } from './utils.js';
 
 /** Thumbnail with a plain placeholder when the image is missing or fails. */
-export function createMedia({ image, source, className }) {
+export function createMedia({
+  image,
+  source,
+  className,
+  loading = 'lazy',
+  fetchPriority = 'auto',
+}) {
   const media = createElement('div', { className: `media ${className}` });
   const src = toSafeUrl(image);
 
@@ -29,7 +35,8 @@ export function createMedia({ image, source, className }) {
     attrs: {
       src,
       alt: '',
-      loading: 'lazy',
+      loading,
+      fetchpriority: fetchPriority,
       decoding: 'async',
 
     },

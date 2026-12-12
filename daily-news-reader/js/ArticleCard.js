@@ -15,10 +15,15 @@ export class ArticleCard {
    * @param {(article: object) => boolean} options.onToggleSave  Saves or
    *   removes the article and returns the new saved state.
    */
-  constructor(article, { saved = false, onToggleSave } = {}) {
+  constructor(article, {
+    saved = false,
+    onToggleSave,
+    prioritizeImage = false,
+  } = {}) {
     this.article = article;
     this.saved = saved;
     this.onToggleSave = onToggleSave;
+    this.prioritizeImage = prioritizeImage;
   }
 
   /** Updates the label and style of a Save button. */
@@ -42,7 +47,13 @@ export class ArticleCard {
     }
 
     body.append(this.#buildFooter());
-    card.append(createMedia({ image, source, className: 'card__media' }), body);
+    card.append(createMedia({
+      image,
+      source,
+      className: 'card__media',
+      loading: this.prioritizeImage ? 'eager' : 'lazy',
+      fetchPriority: this.prioritizeImage ? 'high' : 'auto',
+    }), body);
     return card;
   }
 
