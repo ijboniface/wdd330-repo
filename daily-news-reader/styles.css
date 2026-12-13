@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --color-primary: #2B2B2B;
   --color-accent: #1F4E79;
   --color-accent-dark: #163A5C;
@@ -1178,14 +1178,24 @@ main {
 
 .article-reader__content {
   max-width: 72ch;
-  margin-inline: auto;
+  margin: var(--space-3) auto 0;
+  padding: clamp(18px, 3vw, 30px);
+  background: var(--color-placeholder);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
   font-size: 1.05rem;
-  line-height: 1.85;
+  line-height: 1.9;
+  text-align: justify;
+  text-justify: inter-word;
   overflow-wrap: anywhere;
 }
 
 .article-reader__content p {
-  margin-block: 0 var(--space-3);
+  margin: 0 0 1.4em;
+}
+
+.article-reader__content p:last-child {
+  margin-bottom: 0;
 }
 
 .article-reader__publisher {
@@ -1231,6 +1241,8 @@ main {
 
   .article-reader__content {
     font-size: 1rem;
+    padding: 16px;
+    line-height: 1.85;
   }
 }
 
