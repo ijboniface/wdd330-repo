@@ -1,5 +1,5 @@
 /**
- * Country and language selector. Both choices are passed to the APIs.
+ * Country selector and default news language.
  */
 
 import { COUNTRIES, LANGUAGES } from './config.js';

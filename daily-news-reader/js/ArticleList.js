@@ -16,6 +16,7 @@ export class ArticleList {
     pageSize,
     isSaved,
     onToggleSave,
+    onOpenArticle,
   }) {
     this.container = container;
     this.statusElement = statusElement;
@@ -23,6 +24,7 @@ export class ArticleList {
     this.pageSize = pageSize;
     this.isSaved = isSaved;
     this.onToggleSave = onToggleSave;
+    this.onOpenArticle = onOpenArticle;
     this.articles = [];
     this.shown = 0;
 
@@ -74,6 +76,7 @@ export class ArticleList {
         saved: this.isSaved(article.id),
         onToggleSave: this.onToggleSave,
         prioritizeImage: this.shown + index === 0,
+        onOpenArticle: this.onOpenArticle,
       }).render();
       card.classList.add('card--enter');
       return card;
@@ -115,21 +118,57 @@ export class ArticleList {
 
   #buildPlaceholder() {
     const card = createElement('article', {
-      className: 'card',
+      className: 'card card--placeholder',
       attrs: { 'aria-hidden': 'true' },
     });
     const body = createElement('div', { className: 'card__body' });
 
+    const meta = createElement('div', {
+      className: 'skeleton-meta',
+    });
+
+    meta.append(
+      createElement('span', {
+        className: 'skeleton skeleton--meta-source',
+      }),
+      createElement('span', {
+        className: 'skeleton skeleton--meta-date',
+      }),
+    );
+
+    const summary = createElement('div', {
+      className: 'skeleton-summary',
+    });
+
+    summary.append(
+      createElement('span', {
+        className: 'skeleton skeleton--line',
+      }),
+      createElement('span', {
+        className: 'skeleton skeleton--line',
+      }),
+      createElement('span', {
+        className: 'skeleton skeleton--line skeleton--short',
+      }),
+    );
+
     body.append(
       createElement('span', { className: 'skeleton skeleton--title' }),
       createElement('span', { className: 'skeleton skeleton--title skeleton--short' }),
-      createElement('span', { className: 'skeleton skeleton--line' }),
-      createElement('span', { className: 'skeleton skeleton--line' }),
+      meta,
+      summary,
+      createElement('span', {
+        className: 'skeleton skeleton--button',
+      }),
     );
-    card.append(createElement('span', { className: 'skeleton skeleton--media' }), body);
+
+    card.append(
+      createElement('span', { className: 'skeleton skeleton--media' }),
+      body,
+    );
+
     return card;
   }
-
   #announce(message) {
     this.statusElement.textContent = message;
   }

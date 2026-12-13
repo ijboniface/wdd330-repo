@@ -6,10 +6,11 @@ import { createArticleLink, createMedia, createMeta } from './elements.js';
 import { createElement } from './utils.js';
 
 export class SavedView {
-  constructor({ container, onRemove, onClear }) {
+  constructor({ container, onRemove, onClear, onOpenArticle }) {
     this.container = container;
     this.onRemove = onRemove;
     this.onClear = onClear;
+    this.onOpenArticle = onOpenArticle;
   }
 
   render(articles) {
@@ -73,7 +74,7 @@ export class SavedView {
     removeButton.append(createElement('span', { className: 'visually-hidden', text: `: ${title}` }));
     removeButton.addEventListener('click', () => this.onRemove(id));
 
-    heading.append(createArticleLink({ title, link }));
+    heading.append(createArticleLink({ title, link, article, onOpen: this.onOpenArticle }));
     body.append(heading, createMeta({ source, publishedAt }), removeButton);
     item.append(createMedia({ image, source, className: 'saved-item__media' }), body);
     return item;

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Application constants: API endpoints, defaults and storage keys.
  */
 
@@ -32,9 +32,6 @@ export const COUNTRIES = Object.freeze([
 
 export const LANGUAGES = Object.freeze([
   { code: 'en', name: 'English' },
-  { code: 'fr', name: 'French' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'pt', name: 'Portuguese' },
 ]);
 
 export const STORAGE_KEYS = Object.freeze({

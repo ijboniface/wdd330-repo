@@ -65,7 +65,7 @@
             <select id="country-select" name="country" autocomplete="off"></select>
           </div>
           <div class="settings__field">
-            <label for="language-select">Language</label>
+            <label for="language-select">News language</label>
             <select id="language-select" name="language" autocomplete="off"></select>
           </div>
         </form>
@@ -88,7 +88,7 @@
       <section class="top-stories" id="top-stories" aria-labelledby="top-stories-title">
         <div class="top-stories__intro">
           <span class="top-stories__eyebrow">Latest News</span>
-<h2 class="top-stories__title" id="top-stories-title">Today's Headlines</h2>
+          <h2 class="top-stories__title" id="top-stories-title">Today's Headlines</h2>
           <p class="top-stories__summary">The stories making the news right now.</p>
         </div>
         <ul class="top-stories__list" id="top-stories-list"></ul>
@@ -106,78 +106,153 @@
       <h2 class="section-title" id="saved-title" tabindex="-1">Saved Stories</h2>
       <div id="saved-content"></div>
     </section>
+    <dialog class="article-reader" id="article-reader" aria-labelledby="article-reader-title">
+      <div class="article-reader__inner">
+        <header class="article-reader__header">
+          <div>
+            <p class="article-reader__eyebrow">Full Article</p>
+            <h2 id="article-reader-title">Article title</h2>
+            <p class="article-reader__meta" id="article-reader-meta"></p>
+          </div>
+          <button
+            class="article-reader__close"
+            id="article-reader-close"
+            type="button"
+            aria-label="Close article"
+          >&times;</button>
+        </header>
+
+        <div class="article-reader__publisher">
+          <a
+            class="article-reader__publisher-link"
+            id="article-reader-publisher"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Read at Original Publisher</a>
+        </div>
+
+        <div class="article-reader__tools">
+          <label for="article-reader-language">Translate article</label>
+          <select id="article-reader-language">
+            <option value="" selected>Choose a language</option>
+            <option value="ha">Hausa</option>
+            <option value="ig">Igbo</option>
+            <option value="yo">Yoruba</option>
+          </select>
+          <button class="button" id="article-reader-translate" type="button">
+            Translate
+          </button>
+        </div>
+
+        <p class="article-reader__status" id="article-reader-status" role="status" aria-live="polite"></p>
+
+        <div class="article-reader__content" id="article-reader-content"></div>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer" id="site-footer">
-    <div class="container">
-      <div class="site-footer__grid">
+  <div class="container">
+    <div class="site-footer__grid">
 
-        <section class="site-footer__section" aria-labelledby="footer-brand">
-          <h2 id="footer-brand">Daily News Reader</h2>
-          <p>
-            Your daily destination for discovering the latest headlines,
-            exploring different topics and keeping up with the stories
-            that matter.
-          </p>
-        </section>
+      <section class="site-footer__section" aria-labelledby="footer-brand">
+        <h2 id="footer-brand">Daily News Reader</h2>
+        <p>
+          Stay informed with news from different countries and across a
+          variety of topics. Daily News Reader brings headlines and stories
+          together in one convenient place.
+        </p>
+        <p>
+          Built as a web development project to make news discovery,
+          reading and access to Nigerian languages more convenient.
+        </p>
+      </section>
 
-        <section class="site-footer__section" aria-labelledby="footer-about">
-          <h2 id="footer-about">About</h2>
-          <p>
-            Browse news by topic, search for specific stories and save
-            interesting articles to read later. Personalise your reading
-            experience with your preferred country and language.
-          </p>
-        </section>
+      <section class="site-footer__section" aria-labelledby="footer-features">
+        <h2 id="footer-features">Explore &amp; Discover</h2>
+        <p>
+          Browse today's headlines, explore news by topic, select a country
+          and search for stories that interest you.
+        </p>
+        <p>
+          Open available articles in the built-in reader, save stories
+          for later and translate supported article text from English
+          into Hausa, Igbo or Yoruba.
+        </p>
+        <p class="site-footer__note">
+          English is the default reading language. Full article availability
+          depends on the original publisher.
+        </p>
+      </section>
 
-        <section class="site-footer__section" aria-labelledby="footer-sources">
-          <h2 id="footer-sources">News Sources</h2>
-          <p>
-            News content is retrieved through the following news services:
-          </p>
-          <ul class="site-footer__links">
-            <li>
-              <a href="https://currentsapi.services/"
-                 target="_blank"
-                 rel="noopener noreferrer">Currents API</a>
-            </li>
-            <li>
-              <a href="https://gnews.io/"
-                 target="_blank"
-                 rel="noopener noreferrer">GNews API</a>
-            </li>
-          </ul>
-          <p class="site-footer__note">
-            Original articles remain the property of their respective publishers.
-          </p>
-        </section>
+      <section class="site-footer__section" aria-labelledby="footer-apis">
+        <h2 id="footer-apis">APIs &amp; Technology</h2>
+        <p>
+          News discovery and translation are powered by these services:
+        </p>
+        <ul class="site-footer__links">
+          <li>
+            <a href="https://currentsapi.services/"
+               target="_blank"
+               rel="noopener noreferrer">Currents API</a>
+            <span> — news content</span>
+          </li>
+          <li>
+            <a href="https://gnews.io/"
+               target="_blank"
+               rel="noopener noreferrer">GNews API</a>
+            <span> — news content and fallback</span>
+          </li>
+          <li>
+            <a href="https://asr.naijallm.com/"
+               target="_blank"
+               rel="noopener noreferrer">Naija Speech API</a>
+            <span> — Hausa, Igbo and Yoruba translation</span>
+          </li>
+        </ul>
+        <p>
+          Developed with HTML, CSS, JavaScript, Node.js and Express.
+        </p>
+        <p class="site-footer__note">
+          News articles remain the property of their respective publishers.
+        </p>
+      </section>
 
-        <section class="site-footer__section" aria-labelledby="footer-privacy">
-          <h2 id="footer-privacy">Privacy Policy</h2>
-          <p>
-            Daily News Reader does not require user accounts. Saved articles,
-            country preferences, language preferences and the last selected
-            topic are stored locally in your browser using localStorage.
-          </p>
-          <p>
-            Temporary API response data is cached in sessionStorage to improve
-            the browsing experience. This temporary cache is cleared when the
-            browser session ends.
-          </p>
-          <p>
-            Your saved articles and preferences remain in your browser rather
-            than being stored in a Daily News Reader user account.
-          </p>
-        </section>
+      <section class="site-footer__section" aria-labelledby="footer-privacy">
+        <h2 id="footer-privacy">Privacy &amp; Data</h2>
+        <p>
+          Daily News Reader does not require an account. Saved articles,
+          country settings and the last selected topic are stored locally
+          in your browser using localStorage.
+        </p>
+        <p>
+          News responses are temporarily cached in sessionStorage to
+          reduce repeated requests during your browsing session.
+          Translation results may also be cached temporarily on the server.
+        </p>
+        <p>
+          News requests are processed through the news providers.
+          Text submitted for translation is sent to Naija Speech to
+          provide the requested translation. External publishers may
+          process visits when you follow their article links.
+        </p>
+        <p class="site-footer__note">
+          Daily News Reader does not maintain a user account or a
+          central collection of your saved stories and preferences.
+        </p>
+      </section>
 
-      </div>
-
-      <div class="site-footer__bottom">
-        <p>&copy; 2026 Daily News Reader. All rights reserved.</p>
-        <p class="footer-credit">Developed by <span>I.J. Boniface</span></p>
-      </div>
     </div>
-  </footer>
+
+    <div class="site-footer__bottom">
+      <p>&copy; 2026 Daily News Reader. All rights reserved.</p>
+      <p class="footer-credit">
+        Developed by <span>I.J. Boniface</span>
+      </p>
+    </div>
+  </div>
+</footer>
 </body>
 
 </html>

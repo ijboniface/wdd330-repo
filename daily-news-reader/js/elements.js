@@ -1,9 +1,5 @@
-/**
- * Builders for markup shared by the cards, the Top Stories strip
- * and the saved list.
- */
-
 import { createElement, formatRelativeDate, toSafeUrl } from './utils.js';
+
 
 /** Thumbnail with a plain placeholder when the image is missing or fails. */
 export function createMedia({
@@ -14,7 +10,10 @@ export function createMedia({
   fetchPriority = 'auto',
 }) {
   const media = createElement('div', { className: `media ${className}` });
-  const src = toSafeUrl(image);
+  const originalSrc = toSafeUrl(image);
+  const src = originalSrc
+    ? `/api/image?url=${encodeURIComponent(originalSrc)}`
+    : '';
 
   const showPlaceholder = () => {
     media.classList.add('media--empty');
@@ -38,36 +37,68 @@ export function createMedia({
       loading,
       fetchpriority: fetchPriority,
       decoding: 'async',
-
     },
   });
 
   picture.addEventListener('error', () => {
-    console.warn('Article image failed to load:', { publisher: source, imageUrl: src });
+    console.warn('Article image failed to load:', {
+      publisher: source,
+      imageUrl: originalSrc,
+    });
+
     picture.remove();
     showPlaceholder();
-  }, { once: true });
+  });
 
   media.append(picture);
   return media;
 }
 
-/** Link to the original article, opened in a new tab. */
-export function createArticleLink({ title, link, className }) {
+/** Creates a publisher link or opens the article in the in-app reader. */
+export function createArticleLink({
+  title,
+  link,
+  className,
+  article,
+  onOpen,
+}) {
+  const safeLink = toSafeUrl(link);
+  const useReader = typeof onOpen === 'function' && Boolean(safeLink);
+
   const anchor = createElement('a', {
     className,
     text: title,
     attrs: {
-      href: toSafeUrl(link) || '#',
-      target: '_blank',
-      rel: 'noopener noreferrer',
+      href: safeLink || '#',
+      ...(useReader ? {} : {
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }),
     },
   });
 
-  anchor.append(createElement('span', {
-    className: 'visually-hidden',
-    text: ' (opens in a new tab)',
-  }));
+  if (useReader) {
+    anchor.addEventListener('click', (event) => {
+      if (
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      onOpen(article, event.currentTarget);
+    });
+  } else {
+    anchor.append(createElement('span', {
+      className: 'visually-hidden',
+      text: ' (opens in a new tab)',
+    }));
+  }
+
   return anchor;
 }
 

@@ -25,6 +25,7 @@ import { SearchBar } from './SearchBar.js';
 import { Settings } from './Settings.js';
 import { TopicNav } from './TopicNav.js';
 import { TopStories } from './TopStories.js';
+import { toSafeUrl } from './utils.js';
 
 const APP_NAME = 'Daily News Reader';
 
@@ -39,6 +40,15 @@ const elements = {
   menuToggle: document.querySelector('#menu-toggle'),
   topicNavigation: document.querySelector('#topic-navigation'),
   status: document.querySelector('#status'),
+  articleReader: document.querySelector('#article-reader'),
+  articleReaderTitle: document.querySelector('#article-reader-title'),
+  articleReaderMeta: document.querySelector('#article-reader-meta'),
+  articleReaderClose: document.querySelector('#article-reader-close'),
+  articleReaderLanguage: document.querySelector('#article-reader-language'),
+  articleReaderTranslate: document.querySelector('#article-reader-translate'),
+  articleReaderStatus: document.querySelector('#article-reader-status'),
+  articleReaderContent: document.querySelector('#article-reader-content'),
+  articleReaderPublisher: document.querySelector('#article-reader-publisher'),
 };
 
 const state = {
@@ -52,6 +62,361 @@ const state = {
 let router = null;
 let topicNav = null;
 let searchBar = null;
+let originalArticleLanguage = '';
+
+/* Full article reader */
+
+let articleController = null;
+let translationController = null;
+let originalArticleText = '';
+let readerTrigger = null;
+let readerSession = 0;
+
+const ARTICLE_TRANSLATION_CHUNK_SIZE = 2000;
+const ARTICLE_TRANSLATION_INTERVAL_MS = 6500;
+
+function renderReaderText(text) {
+  const paragraphs = text
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
+  const nodes = paragraphs.map((paragraph) => {
+    const element = document.createElement('p');
+    element.textContent = paragraph;
+    return element;
+  });
+
+  elements.articleReaderContent.replaceChildren(...nodes);
+}
+
+function splitArticleIntoChunks(text, maxLength = ARTICLE_TRANSLATION_CHUNK_SIZE) {
+  const chunks = [];
+  let remaining = text.trim();
+
+  while (remaining.length > 0) {
+    if (remaining.length <= maxLength) {
+      chunks.push(remaining);
+      break;
+    }
+
+    let boundary = remaining.lastIndexOf(' ', maxLength);
+
+    if (boundary < Math.floor(maxLength * 0.5)) {
+      boundary = maxLength;
+    }
+
+    chunks.push(remaining.slice(0, boundary).trim());
+    remaining = remaining.slice(boundary).trim();
+  }
+
+  return chunks.filter(Boolean);
+}
+
+function waitForTranslationInterval(signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('Translation cancelled.', 'AbortError'));
+      return;
+    }
+
+    const cleanup = () => {
+      signal.removeEventListener('abort', handleAbort);
+    };
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ARTICLE_TRANSLATION_INTERVAL_MS);
+
+    const handleAbort = () => {
+      clearTimeout(timeout);
+      cleanup();
+      reject(new DOMException('Translation cancelled.', 'AbortError'));
+    };
+
+    signal.addEventListener('abort', handleAbort, { once: true });
+  });
+}
+
+async function requestArticleTranslation(text, source, target, signal) {
+  const response = await fetch('/api/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text,
+      source,
+      target,
+    }),
+    signal,
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('The translation service returned an invalid response.');
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || `Translation failed (${response.status}).`,
+    );
+  }
+
+  if (typeof data.translation !== 'string' || !data.translation.trim()) {
+    throw new Error('The translation service returned an empty result.');
+  }
+
+  return data.translation.trim();
+}
+
+async function translateArticle() {
+  const target = elements.articleReaderLanguage.value;
+  const supportedLanguages = ['ha', 'ig', 'yo'];
+
+  if (!originalArticleText || !supportedLanguages.includes(target)) {
+    return;
+  }
+
+  if (!['en', 'ha', 'ig', 'yo'].includes(originalArticleLanguage)) {
+    elements.articleReaderStatus.textContent =
+      'The original language could not be identified. Translation is unavailable.';
+    return;
+  }
+
+  if (originalArticleLanguage === target) {
+    elements.articleReaderStatus.textContent =
+      'This article is already in the selected language.';
+    return;
+  }
+
+  translationController?.abort();
+  translationController = new AbortController();
+
+  const { signal } = translationController;
+  const session = readerSession;
+  const chunks = splitArticleIntoChunks(originalArticleText);
+  const translatedChunks = [];
+
+  elements.articleReaderTranslate.disabled = true;
+  elements.articleReaderTranslate.textContent = 'Translating...';
+  elements.articleReaderStatus.textContent =
+    `Translating ${chunks.length} section(s). Please keep this reader open.`;
+
+  try {
+    for (let index = 0; index < chunks.length; index += 1) {
+      if (signal.aborted || session !== readerSession) {
+        return;
+      }
+
+      if (index > 0) {
+        await waitForTranslationInterval(signal);
+      }
+
+      const translated = await requestArticleTranslation(
+        chunks[index],
+        originalArticleLanguage,
+        target,
+        signal,
+      );
+
+      translatedChunks.push(translated);
+
+      if (signal.aborted || session !== readerSession) {
+        return;
+      }
+
+      renderReaderText(translatedChunks.join('\n\n'));
+      elements.articleReaderStatus.textContent =
+        `Translated section ${index + 1} of ${chunks.length}.`;
+    }
+
+    elements.articleReaderStatus.textContent =
+      `Article translated into ${
+        { yo: 'Yoruba', ha: 'Hausa', ig: 'Igbo' }[target]
+      }.`;
+  } catch (error) {
+    if (error.name === 'AbortError' || session !== readerSession) {
+      return;
+    }
+
+    const remainingChunks = chunks.slice(translatedChunks.length);
+    const visibleChunks = [
+      ...translatedChunks,
+      ...remainingChunks,
+    ];
+
+    renderReaderText(visibleChunks.join('\n\n'));
+
+    if (translatedChunks.length > 0) {
+      elements.articleReaderStatus.textContent =
+        `Translation stopped after ${translatedChunks.length} of ${chunks.length} sections: ${error.message} Remaining sections are shown in the original language.`;
+    } else {
+      elements.articleReaderStatus.textContent =
+        error.message || 'Translation failed. The original article is still available.';
+    }
+  } finally {
+    if (session === readerSession && elements.articleReader.open) {
+      elements.articleReaderTranslate.disabled = !elements.articleReaderLanguage.value;
+      elements.articleReaderTranslate.textContent = 'Translate';
+    }
+  }
+}
+
+async function openArticle(article, triggerElement) {
+  articleController?.abort();
+  translationController?.abort();
+
+  articleController = new AbortController();
+  originalArticleText = '';
+  readerTrigger = triggerElement;
+  readerSession += 1;
+
+  const session = readerSession;
+  const { signal } = articleController;
+  const safeUrl = toSafeUrl(article?.link);
+
+  elements.articleReaderTitle.textContent = article?.title || 'Article';
+  elements.articleReaderMeta.textContent = [
+    article?.source || 'Unknown source',
+    article?.publishedAt
+      ? new Date(article.publishedAt).toLocaleString()
+      : '',
+  ].filter(Boolean).join(' Â· ');
+
+  elements.articleReaderContent.replaceChildren();
+  elements.articleReaderStatus.textContent = 'Loading article...';
+  elements.articleReaderLanguage.value = '';
+  originalArticleLanguage = '';
+  elements.articleReaderTranslate.disabled = true;
+  elements.articleReaderTranslate.textContent = 'Translate';
+
+  elements.articleReaderPublisher.hidden = !safeUrl;
+
+  if (safeUrl) {
+    elements.articleReaderPublisher.href = safeUrl;
+  } else {
+    elements.articleReaderPublisher.removeAttribute('href');
+  }
+
+  if (!elements.articleReader.open) {
+    elements.articleReader.showModal();
+  }
+
+  if (!safeUrl) {
+    elements.articleReaderStatus.textContent =
+      'This story does not have a valid publisher link.';
+
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/article', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: safeUrl,
+        title: article?.title || '',
+        snippet: article?.snippet || '',
+      }),
+      signal,
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error('The article service returned an invalid response.');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || `The article could not be loaded (${response.status}).`,
+      );
+    }
+
+    if (signal.aborted || session !== readerSession) {
+      return;
+    }
+
+    const publisherUrl = toSafeUrl(data.publisherUrl) || safeUrl;
+
+    elements.articleReaderPublisher.href = publisherUrl;
+    elements.articleReaderPublisher.hidden = false;
+
+    if (data.title) {
+      elements.articleReaderTitle.textContent = data.title;
+    }
+
+    if (typeof data.text !== 'string' || !data.text.trim()) {
+      elements.articleReaderStatus.textContent =
+        data.message ||
+        'The full article text is unavailable. You can continue reading on the publisher website.';
+      return;
+    }
+
+    originalArticleText = data.text;
+    originalArticleLanguage = data.language || '';
+    renderReaderText(originalArticleText);
+
+    elements.articleReaderStatus.textContent = data.isSummaryFallback
+      ? 'The publisher restricts access to the full article. You can translate the available headline and summary below, or open the original publisher for the full story.'
+      : 'Article loaded. Select a language and choose Translate to translate the full text.';
+
+    elements.articleReaderTranslate.disabled = !elements.articleReaderLanguage.value;
+  } catch (error) {
+    if (error.name === 'AbortError' || session !== readerSession) {
+      return;
+    }
+
+    elements.articleReaderStatus.textContent =
+      error.message ||
+      'The article could not be loaded. Please try the publisher website.';
+  }
+}
+
+function closeArticleReader() {
+  readerSession += 1;
+  articleController?.abort();
+  translationController?.abort();
+
+  articleController = null;
+  translationController = null;
+  originalArticleText = '';
+}
+
+elements.articleReaderClose.addEventListener('click', () => {
+  elements.articleReader.close();
+});
+
+elements.articleReaderTranslate.addEventListener('click', translateArticle);
+
+elements.articleReaderLanguage.addEventListener('change', () => {
+  translationController?.abort();
+
+  const target = elements.articleReaderLanguage.value;
+
+  elements.articleReaderTranslate.disabled = !target;
+
+  if (target === '' && originalArticleText) {
+    renderReaderText(originalArticleText);
+    elements.articleReaderStatus.textContent =
+      'Showing the original article in its original language.';
+  }
+});
+
+elements.articleReader.addEventListener('close', () => {
+  closeArticleReader();
+
+  if (readerTrigger?.isConnected) {
+    readerTrigger.focus();
+  }
+
+  readerTrigger = null;
+});
 
 /* Saving */
 
@@ -72,17 +437,20 @@ const articleList = new ArticleList({
   pageSize: DEFAULTS.pageSize,
   isSaved,
   onToggleSave: toggleSave,
+  onOpenArticle: openArticle,
 });
 
 const topStories = new TopStories({
   section: document.querySelector('#top-stories'),
   list: document.querySelector('#top-stories-list'),
+  onOpenArticle: openArticle,
 });
 
 const savedView = new SavedView({
   container: document.querySelector('#saved-content'),
   onRemove: handleRemove,
   onClear: handleClearAll,
+  onOpenArticle: openArticle,
 });
 
 /* Helpers */
@@ -204,9 +572,9 @@ async function showSearch(query) {
     }
 
     if (articles.length > 0) {
-      elements.sectionSummary.textContent = `${articles.length} results for “${query}”`;
+      elements.sectionSummary.textContent = `${articles.length} results for â€œ${query}â€`;
     }
-    articleList.showArticles(articles, `No results were found for “${query}”.`);
+    articleList.showArticles(articles, `No results were found for â€œ${query}â€.`);
   } catch (error) {
     if (error.name === 'AbortError') {
       return;
